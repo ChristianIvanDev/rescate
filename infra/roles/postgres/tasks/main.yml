@@ -1,0 +1,71 @@
+- name: Instalar PostgreSQL
+  ansible.builtin.apt:
+    name: "postgresql-{{ postgres_version }}"
+    install_recommends: false
+
+- name: Configurar PostgreSQL
+  ansible.builtin.template:
+    src: rescate.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/conf.d/rescate.conf"
+    owner: postgres
+    group: postgres
+    mode: "0644"
+  notify: Reiniciar PostgreSQL
+
+- name: Decidir quién puede entrar
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reiniciar PostgreSQL
+
+- name: Encender PostgreSQL
+  ansible.builtin.systemd_service:
+    name: "postgresql@{{ postgres_version }}-main"
+    enabled: true
+    state: started
+
+- name: Aplicar la configuración ya
+  ansible.builtin.meta: flush_handlers
+
+- name: Preparar la base de la tienda
+  when: not postgres_es_prueba
+  become: true
+  become_user: postgres
+  block:
+    - name: Ver qué falta
+      ansible.builtin.command:
+        argv:
+          - psql
+          - -XAtc
+          - >-
+            SELECT 'rol ' || rolname FROM pg_roles UNION ALL SELECT 'base ' || datname FROM pg_database
+            UNION ALL SELECT 'ranura ' || slot_name FROM pg_replication_slots
+      register: postgres_hay
+      changed_when: false
+
+    - name: Crear los usuarios
+      ansible.builtin.command:
+        argv: [psql, -Xqv, ON_ERROR_STOP=1]
+        stdin: "SET log_statement = 'none'; CREATE ROLE {{ item.rol }} LOGIN {{ item.extra }} PASSWORD '{{ item.clave }}';"
+      loop:
+        - { rol: tienda, extra: "", clave: "{{ clave_tienda }}" }
+        - { rol: cinta, extra: REPLICATION, clave: "{{ clave_cinta }}" }
+      loop_control:
+        label: "{{ item.rol }}"
+      no_log: true
+      when: "'rol ' ~ item.rol not in postgres_hay.stdout_lines"
+      changed_when: true
+
+    - name: Crear la base
+      ansible.builtin.command: createdb --owner=tienda tienda
+      when: "'base tienda' not in postgres_hay.stdout_lines"
+      changed_when: true
+
+    - name: Reservar la bitácora que la bodega todavía no copia
+      ansible.builtin.command:
+        argv: [psql, -Xqc, "SELECT pg_create_physical_replication_slot('cinta', true)"]
+      when: "'ranura cinta' not in postgres_hay.stdout_lines"
+      changed_when: true

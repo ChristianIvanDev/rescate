@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Horario de la copia: lo que cambió
+
+[Timer]
+OnCalendar=Mon..Sat 03:00
+Persistent=true
+Unit=rescate-copia@diff.service
+
+[Install]
+WantedBy=timers.target

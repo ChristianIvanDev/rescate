@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Copia %i de PostgreSQL
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/usr/bin/pgbackrest --stanza=principal --type=%i backup
+ExecStart=/usr/bin/pgbackrest --stanza=principal verify
+# La cinta solo hace falta desde la última copia; lo demás ya está en el archivo.
+ExecStart=/usr/bin/find /var/lib/cinta -type f -mtime +8 -delete

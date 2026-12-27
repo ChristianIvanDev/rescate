@@ -1,0 +1,5 @@
+- name: Reiniciar el servidor de pgBackRest
+  ansible.builtin.systemd_service:
+    name: rescate-tls
+    state: restarted
+    daemon_reload: true

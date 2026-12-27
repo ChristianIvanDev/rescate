@@ -1,0 +1,65 @@
+- name: Agregar el repositorio oficial de PostgreSQL
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: trixie-pgdg
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+  register: comun_repositorio
+
+- name: Actualizar la lista de paquetes
+  ansible.builtin.apt:
+    update_cache: true
+  when: comun_repositorio is changed
+
+- name: Instalar pgBackRest y las herramientas de PostgreSQL
+  ansible.builtin.apt:
+    name: [pgbackrest, "postgresql-client-{{ postgres_version }}"]
+    install_recommends: false
+
+- name: Crear las carpetas de configuración
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0750"
+  loop: [/etc/pgbackrest, /etc/pgbackrest/tls]
+
+- name: Copiar los certificados
+  ansible.builtin.copy:
+    src: "{{ secretos }}/{{ item.de }}"
+    dest: "/etc/pgbackrest/tls/{{ item.a }}"
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  loop:
+    - { de: ca.crt, a: ca.crt }
+    - { de: "{{ inventory_hostname }}.crt", a: propio.crt }
+    - { de: "{{ inventory_hostname }}.key", a: propio.key }
+  loop_control:
+    label: "{{ item.a }}"
+  notify: Reiniciar el servidor de pgBackRest
+
+- name: Configurar pgBackRest
+  ansible.builtin.template:
+    src: "{{ 'bodega' if inventory_hostname in groups['bodega'] else 'base' }}.conf.j2"
+    dest: /etc/pgbackrest/pgbackrest.conf
+    owner: postgres
+    group: postgres
+    mode: "0600"
+  notify: Reiniciar el servidor de pgBackRest
+
+- name: Crear el servicio de pgBackRest
+  ansible.builtin.template:
+    src: rescate-tls.service.j2
+    dest: /etc/systemd/system/rescate-tls.service
+    mode: "0644"
+  notify: Reiniciar el servidor de pgBackRest
+
+- name: Encender el servidor de pgBackRest
+  ansible.builtin.systemd_service:
+    name: rescate-tls
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,14 @@
+# El laboratorio. Para servidores de verdad, cambia la conexión por SSH y deja los mismos grupos.
+all:
+  vars:
+    ansible_connection: community.docker.docker
+    ansible_user: root
+  children:
+    postgres:
+      hosts:
+        base:
+        prueba:
+          postgres_es_prueba: true
+    bodega:
+      hosts:
+        bodega:

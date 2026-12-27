@@ -1,0 +1,38 @@
+[project]
+name = "rescate"
+version = "0.1.0"
+description = "Simulacros de recuperación de PostgreSQL: cuánto se perdió y cuánto tardó, medido"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["psycopg[binary]>=3.3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=9", "pytest-xdist>=3", "ruff>=0.15", "mypy>=2"]
+ansible = ["ansible-core>=2.20", "ansible-lint>=26"]
+
+[project.scripts]
+rescate = "rescate.__main__:principal"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["rescate"]
+
+[tool.setuptools.package-data]
+rescate = ["*.sql"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["B905", "E501", "S101", "S311", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+packages = ["rescate"]
+
+[tool.pytest.ini_options]
+testpaths = ["pruebas"]

@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+listen_addresses = '*'
+password_encryption = 'scram-sha-256'
+wal_level = replica
+wal_compression = zstd
+{% if postgres_es_prueba %}
+# Aquí solo se recuperan copias: nunca debe escribir en el archivo de la base principal.
+archive_mode = off
+{% else %}
+archive_mode = on
+archive_command = 'pgbackrest --stanza=principal archive-push %p'
+archive_timeout = {{ archivar_cada }}
+max_wal_senders = 5
+max_slot_wal_keep_size = 2GB
+{% endif %}

@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=pgBackRest por TLS
+After=network-online.target
+
+[Service]
+User=postgres
+ExecStart=/usr/bin/pgbackrest server
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

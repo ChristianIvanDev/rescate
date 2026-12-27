@@ -1,0 +1,14 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Copia la bitácora de PostgreSQL segundo a segundo
+After=network-online.target
+
+[Service]
+User=postgres
+Environment=PGPASSFILE=/etc/pgbackrest/cinta.pgpass
+ExecStart=/usr/lib/postgresql/{{ postgres_version }}/bin/pg_receivewal --no-password --synchronous --slot=cinta --directory=/var/lib/cinta --dbname="host={{ groups['postgres'][0] }} user=cinta sslmode=require"
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

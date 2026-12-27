@@ -1,0 +1,53 @@
+- name: Crear las carpetas de las copias
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0700"
+  loop: [/var/lib/pgbackrest, /var/lib/cinta]
+
+- name: Guardar la clave de la cinta
+  ansible.builtin.copy:
+    content: "{{ groups['postgres'][0] }}:5432:replication:cinta:{{ clave_cinta }}\n"
+    dest: /etc/pgbackrest/cinta.pgpass
+    owner: postgres
+    group: postgres
+    mode: "0600"
+
+- name: Crear los servicios y sus horarios
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop: [rescate-cinta.service, rescate-copia@.service, rescate-copia-full.timer, rescate-copia-diff.timer]
+  notify: Recargar systemd
+
+- name: Aplicar la configuración ya
+  ansible.builtin.meta: flush_handlers
+
+- name: Preparar la bodega para esta base
+  ansible.builtin.command: pgbackrest --stanza=principal --log-level-console=info stanza-create
+  become: true
+  become_user: postgres
+  register: bodega_preparada
+  changed_when: "'already exists' not in bodega_preparada.stdout"
+
+- name: Comprobar que la bitácora llega
+  ansible.builtin.command: pgbackrest --stanza=principal check
+  become: true
+  become_user: postgres
+  changed_when: false
+
+- name: Encender la cinta
+  ansible.builtin.systemd_service:
+    name: rescate-cinta.service
+    enabled: true
+    state: started
+
+- name: Encender las copias programadas
+  ansible.builtin.systemd_service:
+    name: "rescate-copia-{{ item }}.timer"
+    enabled: true
+    state: started
+  loop: [full, diff]

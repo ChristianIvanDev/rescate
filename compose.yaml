@@ -1,0 +1,24 @@
+# Tres máquinas de laboratorio. "privileged" es solo para que systemd corra dentro de un contenedor: no lo copies a producción.
+x-maquina: &maquina
+  build: infra
+  image: rescate-maquina
+  privileged: true
+  cgroup: private
+  tmpfs: [/run, /run/lock]
+
+name: rescate
+services:
+  base:
+    <<: *maquina
+    hostname: base
+    container_name: base
+    ports: ['127.0.0.1:5441:5432']
+  bodega:
+    <<: *maquina
+    hostname: bodega
+    container_name: bodega
+  prueba:
+    <<: *maquina
+    hostname: prueba
+    container_name: prueba
+    ports: ['127.0.0.1:5442:5432']

@@ -1,0 +1,73 @@
+name: CI y despliegue
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calculo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.14', cache: pip, cache-dependency-path: pyproject.toml }
+      - name: PostgreSQL 18
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-18
+      - run: pip install -e '.[dev,ansible]' pip-audit
+      - run: ruff check . && ruff format --check .
+      - run: mypy
+      - run: pytest -q -n 2
+      - name: Fallas de seguridad conocidas
+        run: pip-audit --skip-editable
+      - run: ansible-galaxy collection install -r infra/requirements.yml
+      - name: Revisar los playbooks
+        working-directory: infra
+        run: ansible-lint --offline
+
+  simulacro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { escenario: borrado, mb: 100 }
+          - { escenario: precios, mb: 100 }
+          - { escenario: tabla, mb: 100 }
+          - { escenario: disco, mb: 100 }
+          - { escenario: copia, mb: 100 }
+          - { escenario: borrado, mb: 1000 }
+          - { escenario: borrado, mb: 4000 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.14', cache: pip, cache-dependency-path: pyproject.toml }
+      - run: pip install -e '.[ansible]'
+      - run: ansible-galaxy collection install -r infra/requirements.yml
+      - run: docker compose up -d --build
+      - name: Preparar las tres máquinas
+        working-directory: infra
+        run: ansible-playbook preparar.yml
+      - name: Repetirlo no debe cambiar nada
+        working-directory: infra
+        run: |
+          ansible-playbook preparar.yml | tee /tmp/otra.txt
+          ! grep -E 'changed=[1-9]' /tmp/otra.txt
+      - run: rescate simulacro ${{ matrix.escenario }} --relleno-mb ${{ matrix.mb }} --acepto
+      - if: failure()
+        run: for m in base bodega prueba; do echo "== $m"; docker exec $m journalctl -n 60 --no-pager; docker exec $m bash -c 'tail -n 40 /var/log/postgresql/*.log' || true; done
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: '${{ matrix.escenario }}-${{ matrix.mb }}', path: resultados/*.json, if-no-files-found: ignore }

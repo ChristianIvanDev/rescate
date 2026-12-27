@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Horario de la copia: la completa
+
+[Timer]
+OnCalendar=Sun 03:00
+Persistent=true
+Unit=rescate-copia@full.service
+
+[Install]
+WantedBy=timers.target

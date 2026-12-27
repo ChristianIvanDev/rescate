@@ -1,0 +1,18 @@
+# {{ ansible_managed }}
+[global]
+repo1-host={{ groups['bodega'][0] }}
+repo1-host-type=tls
+repo1-host-ca-file=/etc/pgbackrest/tls/ca.crt
+repo1-host-cert-file=/etc/pgbackrest/tls/propio.crt
+repo1-host-key-file=/etc/pgbackrest/tls/propio.key
+tls-server-address=*
+tls-server-ca-file=/etc/pgbackrest/tls/ca.crt
+tls-server-cert-file=/etc/pgbackrest/tls/propio.crt
+tls-server-key-file=/etc/pgbackrest/tls/propio.key
+tls-server-auth={{ groups['bodega'][0] }}=principal
+process-max=2
+log-level-console=warn
+log-level-file=off
+
+[principal]
+pg1-path={{ postgres_datos }}

@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+local   all          postgres                                peer
+hostssl tienda       tienda       {{ red_permitida }}        scram-sha-256
+hostssl replication  cinta        {{ red_permitida }}        scram-sha-256

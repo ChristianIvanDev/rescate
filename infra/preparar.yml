@@ -1,0 +1,22 @@
+- name: Certificados
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Firmar un certificado por máquina
+      ansible.builtin.command:
+        argv: "{{ ['bash', playbook_dir ~ '/certificados.sh', secretos] + groups['postgres'] + groups['bodega'] }}"
+      register: certificados
+      changed_when: "'nuevo' in certificados.stdout"
+
+- name: Lo que llevan todas
+  hosts: postgres:bodega
+  roles: [comun]
+
+- name: Las bases
+  hosts: postgres
+  roles: [postgres]
+
+- name: La bodega de copias
+  hosts: bodega
+  roles: [bodega]
