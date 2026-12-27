@@ -30,7 +30,7 @@ const TITULO: Record<string, string> = {
   'solo el archivo': 'Solo con el archivo', 'archivo y cinta': 'Con archivo y cinta',
 };
 const DETALLE: Record<string, string> = {
-  'con margen': 'Lo que se hace cuando no hay hora exacta.', 'al segundo': 'Aunque sepas la hora, un segundo son muchas ventas.',
+  'con margen': 'Lo que se hace cuando no hay hora exacta.', 'al segundo': 'Aunque sepas la hora, se va hasta un segundo de ventas.',
   'justo antes': 'Busca la transacción en la bitácora.', 'solo lo dañado': 'La tienda nunca deja de vender.',
   'solo el archivo': 'La bitácora sale por partes completas.', 'archivo y cinta': 'Otra máquina la recibe conforme se escribe.',
 };

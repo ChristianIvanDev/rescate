@@ -59,7 +59,8 @@ def test_encuentra_quien_hizo_el_dano(taller: Taller) -> None:
     assert [t.xid for t in todas if t.cambiadas[pedidos] == 1]
 
 
-def test_una_bitacora_con_hueco_se_rechaza(taller: Taller) -> None:
+@pytest.mark.parametrize("falla", ["falta un segmento", "un segmento dañado"])
+def test_una_bitacora_incompleta_se_rechaza(taller: Taller, falla: str) -> None:
     base = taller.principal
     with base.con() as con:
         con.execute(ESQUEMA)
@@ -68,7 +69,12 @@ def test_una_bitacora_con_hueco_se_rechaza(taller: Taller) -> None:
             poner_pedidos(con, 100, desde=1000 * (i + 1))
         base.cerrar_segmento()
     segmentos = sorted(p for p in base.archivo.iterdir() if len(p.name) == 24)
-    segmentos[-2].unlink()
+    if falla == "falta un segmento":
+        segmentos[-2].unlink()
+    else:
+        with segmentos[-2].open("r+b") as f:
+            f.seek(400)
+            f.write(b"\xff" * 2000)
     with pytest.raises(RuntimeError):
         transacciones(base.archivo, herramienta("pg_waldump"))
 

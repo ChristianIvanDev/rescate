@@ -12,6 +12,7 @@ tls-server-key-file=/etc/pgbackrest/tls/propio.key
 tls-server-auth={{ groups['bodega'][0] }}=principal
 process-max=2
 archive-async=y
+compress-type=zst
 spool-path=/var/spool/pgbackrest
 log-level-console=warn
 log-level-file=off
