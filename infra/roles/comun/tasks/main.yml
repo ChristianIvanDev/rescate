@@ -5,26 +5,24 @@
     suites: trixie-pgdg
     components: main
     signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
-  register: comun_repositorio
+  notify: Actualizar la lista de paquetes
 
-- name: Actualizar la lista de paquetes
-  ansible.builtin.apt:
-    update_cache: true
-  when: comun_repositorio is changed
+- name: Leer el repositorio antes de instalar
+  ansible.builtin.meta: flush_handlers
 
 - name: Instalar pgBackRest y las herramientas de PostgreSQL
   ansible.builtin.apt:
     name: [pgbackrest, "postgresql-client-{{ postgres_version }}"]
     install_recommends: false
 
-- name: Crear las carpetas de configuración
+- name: Crear las carpetas de pgBackRest
   ansible.builtin.file:
     path: "{{ item }}"
     state: directory
     owner: postgres
     group: postgres
     mode: "0750"
-  loop: [/etc/pgbackrest, /etc/pgbackrest/tls]
+  loop: [/etc/pgbackrest, /etc/pgbackrest/tls, /var/spool/pgbackrest]
 
 - name: Copiar los certificados
   ansible.builtin.copy:

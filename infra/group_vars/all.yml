@@ -6,7 +6,7 @@ postgres_es_prueba: false
 archivar_cada: 60s
 
 red_permitida: samenet
-secretos: "{{ inventory_dir }}/.secretos"
+secretos: "{{ playbook_dir }}/.secretos"
 clave_tienda: "{{ lookup('ansible.builtin.password', secretos ~ '/clave_tienda chars=ascii_letters,digits length=32') }}"
 clave_cinta: "{{ lookup('ansible.builtin.password', secretos ~ '/clave_cinta chars=ascii_letters,digits length=32') }}"
 clave_cifrado: "{{ lookup('ansible.builtin.password', secretos ~ '/clave_cifrado chars=ascii_letters,digits length=64') }}"

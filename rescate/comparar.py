@@ -17,7 +17,7 @@ class Cuenta:
     perdidas_antes: int
     """De las perdidas, las que se habían confirmado antes del daño."""
     segundos_perdidos: float
-    """Entre la primera y la última confirmada que se perdió."""
+    """Desde la primera que se perdió hasta la última confirmada."""
     danadas: int
     """Pedidos que siguen ahí con un total que no es el suyo."""
 
@@ -37,11 +37,11 @@ def comparar(
     versiones = {folio: version for folio, version, _ in filas}
     faltan = [a for a in bitacora if versiones.get(a.folio, 0) < a.version]
     antes = set(antes_del_dano)
-    horas = [a.confirmada for a in faltan]
+    ultima = max((a.confirmada for a in bitacora), default=0.0)
     return Cuenta(
         confirmadas=len(bitacora),
         perdidas=len(faltan),
         perdidas_antes=sum(a.xid in antes for a in faltan),
-        segundos_perdidos=round(max(horas) - min(horas), 3) if horas else 0.0,
+        segundos_perdidos=round(ultima - min(a.confirmada for a in faltan), 3) if faltan else 0.0,
         danadas=sum(total != total_de(folio) for folio, _, total in filas),
     )

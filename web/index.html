@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rescate: recuperar una base de datos y saber cuánto se perdió</title>
+<meta name="description" content="Alguien borró todos los pedidos y la tienda siguió vendiendo. Elige a qué segundo regresar y mira cuántas ventas se salvan.">
+<meta property="og:title" content="Rescate: ¿a qué segundo regresas?">
+<meta property="og:description" content="Alguien borró todos los pedidos y la tienda siguió vendiendo. Elige a qué segundo regresar y mira cuántas ventas se salvan.">
+<meta property="og:image" content="https://christianivandev.github.io/rescate/og.png">
+<meta property="og:url" content="https://christianivandev.github.io/rescate/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script type="module" src="./src/app.ts"></script>
+</head>
+<body>
+<div class="agua">
+  <header class="barra">
+    <a class="marca" href="./"><img src="./favicon.svg" alt="" width="38" height="38">Rescate</a>
+    <a href="https://github.com/ChristianIvanDev/rescate">Ver el código</a>
+  </header>
+  <section class="escena" aria-labelledby="titulo">
+    <h1 id="titulo">¿A qué segundo regresas?</h1>
+    <fieldset class="casos">
+      <legend class="oculto">Qué pasó</legend>
+      <label><input type="radio" name="caso" value="borrado" checked><span>Borraron pedidos</span></label>
+      <label><input type="radio" name="caso" value="precios"><span>Precios en cero</span></label>
+      <label><input type="radio" name="caso" value="tabla"><span>Quitaron la tabla</span></label>
+      <label><input type="radio" name="caso" value="disco"><span>Se perdió el disco</span></label>
+    </fieldset>
+    <p id="historia" class="historia"></p>
+
+    <div class="cinta" id="cinta">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="onda-queda" class="queda"/></svg>
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true" class="va"><path id="onda-va" class="pierde"/></svg>
+      <i class="dano" aria-hidden="true"><b id="dano-letrero"></b></i>
+      <i class="corte" aria-hidden="true"></i>
+      <label class="oculto" for="punto">Momento al que regresa la base</label>
+      <input type="range" id="punto" min="0" max="1" step="10" value="0">
+    </div>
+    <p class="extremos" aria-hidden="true"><span>Empieza a vender</span><span id="extremo-final"></span></p>
+
+    <div class="saldo">
+      <p><b id="quedan"></b><span id="quedan-que"></span></p>
+      <p class="malo"><b id="pierde"></b><span id="pierde-que"></span></p>
+      <p id="juicio" class="juicio" role="status"></p>
+    </div>
+  </section>
+</div>
+
+<main>
+  <section aria-labelledby="t-formas">
+    <h2 id="t-formas">Así salió cada recuperación</h2>
+    <p>Son recuperaciones de verdad, no cálculos. Toca una para verla en la cinta.</p>
+    <div id="formas" class="formas" role="group" aria-labelledby="t-formas"></div>
+  </section>
+
+  <section class="ideas" aria-label="Cómo funciona">
+    <article>
+      <h2>La hora está en la bitácora</h2>
+      <p>PostgreSQL anota cada cambio antes de hacerlo. Rescate lee esas notas, encuentra la transacción que borró miles de filas y regresa la base a justo antes de ella.</p>
+    </article>
+    <article>
+      <h2>Lo perdido se cuenta</h2>
+      <p>Un cliente vende sin parar y anota por fuera cada venta que la base le confirmó. Después de recuperar se compara una por una contra esa lista.</p>
+    </article>
+    <article>
+      <h2>No hace falta volver toda la tienda</h2>
+      <p>Se recupera una copia aparte y solo se regresan las filas dañadas. Lo que se vendió después del error se queda.</p>
+    </article>
+  </section>
+
+  <section aria-labelledby="t-copia">
+    <h2 id="t-copia">¿Y si la copia también está mal?</h2>
+    <p id="copia"></p>
+  </section>
+
+  <section aria-labelledby="t-tamano">
+    <h2 id="t-tamano">Con más datos, más espera</h2>
+    <p>El mismo borrado, regresando a justo antes del daño.</p>
+    <ul class="clave" aria-hidden="true"><li class="c-copiar">Copiar archivos</li><li class="c-repetir">Repetir la bitácora y arrancar</li></ul>
+    <div id="tamanos" class="tamanos"></div>
+    <p>Son tiempos de las máquinas de prueba de GitHub. En un servidor dependen de su disco y su red, por eso conviene ensayarlo ahí.</p>
+  </section>
+
+  <section aria-labelledby="t-real">
+    <h2 id="t-real">Qué es real en esta página</h2>
+    <p id="real"></p>
+  </section>
+
+  <footer>
+    <p>Hecho por <a href="https://christianivandev.github.io/">Christian Ivan Espinoza Gaytan</a>.</p>
+    <button type="button" id="ver-descargo">Condiciones de uso</button>
+  </footer>
+</main>
+
+<dialog id="descargo" aria-labelledby="descargo-titulo">
+  <h2 id="descargo-titulo">Antes de empezar</h2>
+  <ul>
+    <li>Es una <strong>demostración con una tienda inventada</strong>. Los tiempos se midieron en un laboratorio y en tus servidores serán otros.</li>
+    <li>Los simulacros borran bases a propósito. Si usas el código, hazlo primero en una copia y nunca directo en tu base de producción.</li>
+    <li>Se ofrece sin garantía y no reemplaza a tus copias de seguridad. La página no guarda datos tuyos.</li>
+  </ul>
+  <label class="acepto"><input type="checkbox" id="acepto"> Entiendo que es una demostración y acepto las condiciones</label>
+  <button type="button" id="continuar" class="principal" disabled>Aceptar y continuar</button>
+</dialog>
+<noscript>Rescate necesita JavaScript para mostrar la demostración.</noscript>
+</body>
+</html>

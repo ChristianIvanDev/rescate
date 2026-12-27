@@ -97,6 +97,9 @@ class Simulacro:
                     " FROM generate_series(%s::bigint, %s) i",
                     (parte * 1024, parte * 1024 + filas - 1),
                 )
+        self.cortar(
+            900
+        )  # Cargar datos produce bitácora más rápido de lo que se archiva: se espera a que alcance.
         self.datos["tamano_mb"] = round(
             int(consulta("base", "SELECT sum(pg_database_size(oid)) FROM pg_database")) / 2**20
         )
@@ -123,7 +126,7 @@ class Simulacro:
 
     # ---- Encontrar el daño
 
-    def cortar(self) -> str:
+    def cortar(self, segundos: float = 60) -> str:
         """Cierra el segmento de bitácora en curso y espera a que llegue a la bodega."""
         segmento = consulta("base", "SELECT pg_walfile_name(pg_switch_wal())")
         self._esperar(
@@ -133,7 +136,8 @@ class Simulacro:
                     f"SELECT coalesce(max(last_archived_wal), '') >= '{segmento}' FROM pg_stat_archiver",  # noqa: S608
                 )
                 == "t"
-            )
+            ),
+            segundos,
         )
         return segmento
 
@@ -339,9 +343,6 @@ class Simulacro:
             "inicio": inicio.isoformat(),
             "ventas_ms": [round((h - inicio).total_seconds() * 1000) for _, h in horas],
             "dano_ms": round((mala.hora - inicio).total_seconds() * 1000),
-            "antes_del_dano": [x for x, _ in horas].index(
-                next(t.xid for t in todas[todas.index(mala) :] if t.xid in ventas)
-            ),
         }
 
     def guardar(self) -> Path:
