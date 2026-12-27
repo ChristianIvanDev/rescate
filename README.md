@@ -19,7 +19,19 @@ Casi todos tienen copias de seguridad. Pocos saben cuánto perderían al usarlas
 
 ## Qué midieron los simulacros
 
-TABLA
+| Desastre | Regresar 10 segundos antes | Justo antes del daño | Devolver solo lo dañado |
+| --- | --- | --- | --- |
+| Borraron todos los pedidos | pierde 3,433 ventas, 4.5 s | pierde 1,543, 5.5 s | **no pierde ninguna, 5.7 s** |
+| Dejaron los totales en cero | pierde 4,078, 5.4 s | pierde 2,147, 6.6 s | **ninguna, 6.8 s**; aparta 1,064 pedidos por revisar |
+| Quitaron la tabla | pierde 1,881, 5.4 s | **ninguna, 6.4 s** | **ninguna, 6.7 s** |
+
+| Desastre | Solo con el archivo | Con archivo y cinta |
+| --- | --- | --- |
+| Se perdió el disco | pierde 4,204 ventas (22.6 s), 6.6 s | **ninguna, 7.3 s** |
+
+Lo que se pierde al regresar justo antes es lo que se vendió después del error. Con la cinta, en otra corrida se perdió una venta que iba en camino.
+
+La base pesa 135 MB. Con 1 GB tardó 14 s y con 2 GB, 32 s; casi todo es copiar archivos. Otro simulacro daña la última copia de seguridad: la revisión lo nota, y con la copia anterior no se pierde nada.
 
 El tiempo incluye encontrar el daño cuando hizo falta. Son máquinas de GitHub de 4 núcleos, con las tres del laboratorio en la misma: en tus servidores será otro. Cada corrida cambia un poco.
 
